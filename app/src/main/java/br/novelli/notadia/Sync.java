@@ -75,6 +75,7 @@ public class Sync {
                         if (plano != null) {
                             p.edit().putString("plano", plano.toString()).apply();
                             Porta.aplicarConfig(c);   // o PC pode ter ligado/desligado a Porta
+                            Lembretes.aplicar(c);
                         }
                         if (dias.length() > 0) {
                             JSONObject hoje = dias.getJSONObject(dias.length() - 1);
@@ -94,6 +95,28 @@ public class Sync {
         }
         p.edit().putString("ultimo", msg).putLong("ultimoTs", System.currentTimeMillis()).apply();
         return msg;
+    }
+
+    /** Só o plano (leve): a Porta pergunta a cada 3 min, para lembrete novo chegar logo. Devolve true se mudou. */
+    static boolean buscarPlano(Context c) {
+        try {
+            SharedPreferences p = prefs(c);
+            String url = p.getString("url", "").trim(), token = p.getString("token", "").trim();
+            if (url.isEmpty() || token.isEmpty()) return false;
+            HttpURLConnection g = (HttpURLConnection) new URL(url + (url.contains("?") ? "&" : "?") + "plano=1&token="
+                    + java.net.URLEncoder.encode(token, "UTF-8")).openConnection();
+            g.setConnectTimeout(20000);
+            g.setReadTimeout(30000);
+            String txt = ler(g);
+            g.disconnect();
+            if (!txt.trim().startsWith("{")) return false;   // planilha ainda sem a versão nova
+            JSONObject plano = new JSONObject(txt).optJSONObject("plano");
+            if (plano == null || plano.toString().equals(p.getString("plano", ""))) return false;
+            p.edit().putString("plano", plano.toString()).apply();
+            Porta.aplicarConfig(c);
+            Lembretes.aplicar(c);
+            return true;
+        } catch (Throwable e) { return false; }
     }
 
     static int[] somar(JSONArray apps, String[] pacotes) {

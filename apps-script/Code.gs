@@ -185,6 +185,10 @@ function doGet(e) {
     return ContentService.createTextOutput('ERRO;codigo').setMimeType(ContentService.MimeType.TEXT);
   }
   if (p.caixa) return caixaNovas_();
+  if (p.plano) {   // o celular pergunta só o plano (leve, a cada 3 min): lembretes com hora chegam logo
+    var pl = PropertiesService.getScriptProperties().getProperty('PLANO');
+    return resposta_({ ok: true, plano: pl ? JSON.parse(pl) : null });
+  }
   if (p.extra) return extra_(Math.max(1, Math.min(30, Number(p.dias) || 8)));
   var dias = Math.max(1, Math.min(60, Number(p.dias) || 14));
   var s = aba_();

@@ -158,8 +158,19 @@ public class Porta extends Service {
         emPrimeiroPlano();
         h.removeCallbacks(sonda);
         h.post(sonda);
+        h.removeCallbacks(planoLaco);
+        h.postDelayed(planoLaco, 5000);
         return START_STICKY;
     }
+
+    /** A cada 3 min traz o plano do PC (lembretes novos com hora chegam sem esperar o envio de 30 min). */
+    private final Runnable planoLaco = new Runnable() {
+        @Override public void run() {
+            final Context c = getApplicationContext();
+            new Thread(new Runnable() { @Override public void run() { Sync.buscarPlano(c); } }).start();
+            h.postDelayed(this, 3 * 60000L);
+        }
+    };
 
     @Override public void onDestroy() {
         try { unregisterReceiver(tela); } catch (Throwable e) { }

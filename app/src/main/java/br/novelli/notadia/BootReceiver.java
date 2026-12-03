@@ -10,5 +10,6 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         SyncJob.agendar(context);
         Porta.iniciar(context);
+        Lembretes.aplicar(context);   // o Android apaga os alarmes ao reiniciar
     }
 }
